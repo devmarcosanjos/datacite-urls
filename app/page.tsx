@@ -1,65 +1,146 @@
-import Image from "next/image";
+"use client";
+
+import { useState, useEffect } from "react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { DOIList } from "@/components/doi-list";
+import { RefreshCw, Filter, Loader2 } from "lucide-react";
+import { DOIListItem } from "@/lib/types";
+
+type FilterType = "all" | "needs-update";
 
 export default function Home() {
+  const [dois, setDOIs] = useState<DOIListItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<FilterType>("all");
+
+  const fetchDOIs = async () => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const response = await fetch("/api/dois");
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detalhes || data.error || "Erro ao buscar DOIs");
+      }
+
+      setDOIs(data.dois || []);
+    } catch (err: any) {
+      setError(err.message || "Erro ao carregar DOIs");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchDOIs();
+  }, []);
+
+  const filteredDOIs = dois.filter((doi) => {
+    if (filter === "needs-update") {
+      return doi.precisaAtualizar;
+    }
+    return true;
+  });
+
+  const needsUpdateCount = dois.filter((doi) => doi.precisaAtualizar).length;
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
+    <div className="min-h-screen bg-background">
+      <div className="container mx-auto py-8 px-4">
+        <div className="mb-8">
+          <h1 className="text-4xl font-bold tracking-tight mb-2">
+            Gerenciador de DOIs DataCite
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="text-muted-foreground">
+            Gerencie e atualize URLs dos DOIs do seu repositório
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle>DOIs do Repositório</CardTitle>
+                <CardDescription>
+                  {loading
+                    ? "Carregando..."
+                    : `${dois.length} DOI${dois.length !== 1 ? "s" : ""} encontrado${dois.length !== 1 ? "s" : ""}`}
+                  {needsUpdateCount > 0 && (
+                    <span className="ml-2 text-destructive">
+                      • {needsUpdateCount} precisa{needsUpdateCount !== 1 ? "m" : ""} atualização
+                    </span>
+                  )}
+                </CardDescription>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1 border rounded-md">
+                  <Button
+                    variant={filter === "all" ? "default" : "ghost"}
+                    size="sm"
+                    onClick={() => setFilter("all")}
+                    className="rounded-r-none"
+                  >
+                    <Filter className="h-4 w-4 mr-1" />
+                    Todos
+                  </Button>
+                  <Button
+                    variant={filter === "needs-update" ? "default" : "ghost"}
+                    size="sm"
+                    onClick={() => setFilter("needs-update")}
+                    className="rounded-l-none"
+                  >
+                    Precisa Atualizar
+                    {needsUpdateCount > 0 && (
+                      <span className="ml-1 bg-background/20 px-1.5 py-0.5 rounded text-xs">
+                        {needsUpdateCount}
+                      </span>
+                    )}
+                  </Button>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={fetchDOIs}
+                  disabled={loading}
+                >
+                  {loading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <RefreshCw className="h-4 w-4" />
+                  )}
+                  <span className="ml-2">Atualizar</span>
+                </Button>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {error && (
+              <div className="mb-4 rounded-md bg-destructive/10 p-4 text-sm text-destructive">
+                <p className="font-medium">Erro ao carregar DOIs</p>
+                <p className="mt-1">{error}</p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={fetchDOIs}
+                  className="mt-3"
+                >
+                  Tentar novamente
+                </Button>
+              </div>
+            )}
+
+            <DOIList
+              dois={filteredDOIs}
+              loading={loading}
+              onRefresh={fetchDOIs}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

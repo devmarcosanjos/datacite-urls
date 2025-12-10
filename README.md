@@ -1,36 +1,118 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# DataCite URLs - Gerenciador de DOIs
 
-## Getting Started
+Interface web moderna para gerenciar e atualizar URLs de DOIs do DataCite.
 
-First, run the development server:
+## Funcionalidades
+
+- 📋 Listar todos os DOIs de um repositório DataCite
+- 🔍 Filtrar DOIs que precisam de atualização
+- ✏️ Editar URLs de DOIs individualmente
+- 🔄 Atualização automática de URLs (substituição de domínio)
+- 📊 Visualização de estados dos DOIs (draft, registered, findable)
+- 🎨 Interface moderna com shadcn/ui
+
+## Pré-requisitos
+
+- Node.js 18+ 
+- Conta DataCite com credenciais de repositório
+- Client ID do DataCite
+
+## Configuração
+
+1. Clone o repositório e instale as dependências:
+
+```bash
+npm install
+```
+
+2. Crie um arquivo `.env.local` na raiz do projeto com as seguintes variáveis:
+
+```env
+DATACITE_USER=seu_usuario
+DATACITE_PASS=sua_senha
+DATACITE_CLIENT_ID=seu_client_id
+URL_DOMAIN=dominio-antigo.com
+NEW_URL_DOMAIN=dominio-novo.com
+```
+
+### Variáveis de Ambiente
+
+- `DATACITE_USER`: Usuário do repositório DataCite
+- `DATACITE_PASS`: Senha do repositório DataCite
+- `DATACITE_CLIENT_ID`: Client ID do repositório
+- `URL_DOMAIN`: Domínio antigo que será substituído
+- `NEW_URL_DOMAIN`: Novo domínio para substituição
+
+## Executando o Projeto
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abra [http://localhost:3000](http://localhost:3000) no navegador.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Estrutura do Projeto
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```
+datacite-urls/
+├── app/
+│   ├── api/
+│   │   └── dois/
+│   │       ├── route.ts              # Listar DOIs
+│   │       └── [id]/
+│   │           ├── route.ts          # Atualizar DOI
+│   │           └── auto-update/
+│   │               └── route.ts      # Atualização automática
+│   ├── page.tsx                      # Página principal
+│   └── layout.tsx                    # Layout da aplicação
+├── components/
+│   ├── ui/                           # Componentes shadcn/ui
+│   ├── doi-list.tsx                  # Lista de DOIs
+│   └── update-url-dialog.tsx          # Dialog para editar URL
+└── lib/
+    ├── datacite.ts                   # Cliente API DataCite
+    ├── types.ts                      # Tipos TypeScript
+    └── utils.ts                      # Utilitários
+```
 
-## Learn More
+## Uso
 
-To learn more about Next.js, take a look at the following resources:
+### Listar DOIs
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+A página principal exibe automaticamente todos os DOIs do repositório configurado.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Filtrar DOIs
 
-## Deploy on Vercel
+Use os botões de filtro no topo da página:
+- **Todos**: Mostra todos os DOIs
+- **Precisa Atualizar**: Mostra apenas DOIs que contêm o `URL_DOMAIN` configurado
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Editar URL
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Clique no botão "Editar" ao lado do DOI desejado
+2. Modifique a URL no dialog
+3. Clique em "Atualizar"
+
+### Atualização Automática
+
+Para DOIs que precisam de atualização (marcados com badge vermelho):
+1. Clique no botão "Atualizar"
+2. A URL será automaticamente atualizada substituindo `URL_DOMAIN` por `NEW_URL_DOMAIN`
+
+## Tecnologias
+
+- **Next.js 16** - Framework React
+- **TypeScript** - Tipagem estática
+- **shadcn/ui** - Componentes UI
+- **Tailwind CSS** - Estilização
+- **Axios** - Cliente HTTP
+- **DataCite REST API** - API do DataCite
+
+## Documentação
+
+- [DataCite REST API](https://support.datacite.org/docs/api)
+- [Atualizando Metadados com REST API](https://support.datacite.org/docs/updating-metadata-with-the-rest-api)
+
+## Licença
+
+Este projeto é privado.
