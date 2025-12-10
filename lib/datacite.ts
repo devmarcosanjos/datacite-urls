@@ -72,9 +72,19 @@ export async function updateDOIURL(
   useTest = false
 ): Promise<any> {
   const client = getDataCiteClient(username, password, useTest);
+  const baseURL = useTest ? DATACITE_TEST_API_URL : DATACITE_API_URL;
+  const endpoint = `${baseURL}/dois/${encodeURIComponent(doiId)}`;
 
+  // Log de debug (sem mostrar credenciais)
+  console.log(`[DataCite] Atualizando DOI: ${doiId}`);
+  console.log(`[DataCite] Endpoint: ${endpoint}`);
+  console.log(`[DataCite] Credenciais configuradas: ${username ? 'Sim' : 'Não'}`);
+  console.log(`[DataCite] Ambiente: ${useTest ? 'TEST' : 'PRODUCTION'}`);
+
+  // Payload exatamente como no curl que funciona
   const payload = {
     data: {
+      id: doiId,
       type: "dois",
       attributes: {
         url: newUrl,
@@ -84,10 +94,24 @@ export async function updateDOIURL(
 
   try {
     const response = await client.put(`/dois/${encodeURIComponent(doiId)}`, payload);
+    console.log(`[DataCite] Sucesso ao atualizar DOI: ${doiId}`);
     return response.data;
   } catch (error: any) {
+    const statusCode = error.response?.status;
+    const statusText = error.response?.statusText;
+    const errorData = error.response?.data;
+    
+    console.error(`[DataCite] Erro ao atualizar DOI: ${doiId}`);
+    console.error(`[DataCite] Status: ${statusCode} ${statusText}`);
+    console.error(`[DataCite] Resposta:`, JSON.stringify(errorData, null, 2));
+    
+    // Mensagem de erro mais detalhada
+    const errorMessage = errorData?.errors?.[0]?.title || 
+                        errorData?.errors?.[0]?.detail ||
+                        error.message;
+    
     throw new Error(
-      `Erro ao atualizar DOI: ${error.response?.data?.errors?.[0]?.title || error.message}`
+      `Erro ao atualizar DOI (${statusCode || 'N/A'}): ${errorMessage}`
     );
   }
 }
