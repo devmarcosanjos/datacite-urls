@@ -75,7 +75,6 @@ export async function updateDOIURL(
 
   const payload = {
     data: {
-      id: doiId,
       type: "dois",
       attributes: {
         url: newUrl,
