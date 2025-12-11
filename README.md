@@ -63,10 +63,6 @@ DATACITE_PASS=sua_senha                      # Senha do repositório
 # Se DATACITE_USER não for definido, será usado DATACITE_CLIENT_ID
 DATACITE_USER=ORGANIZACAO.REPOSITORIO         # Opcional: username alternativo
 
-# Configuração de domínios (obrigatórias para atualização automática)
-URL_DOMAIN=dominio-antigo.org                 # Domínio antigo a ser substituído
-NEW_URL_DOMAIN=novo-dominio.org               # Novo domínio
-
 # Ambiente (opcional)
 DATACITE_USE_TEST=false                       # true para usar api.test.datacite.org
 ```
@@ -78,8 +74,6 @@ DATACITE_USE_TEST=false                       # true para usar api.test.datacite
 | `DATACITE_CLIENT_ID` | ✅ Sim | Repository/Client ID usado para listar DOIs e autenticação | `ORGANIZACAO.REPOSITORIO` |
 | `DATACITE_PASS` | ✅ Sim | Senha do repositório DataCite | `sua_senha_secreta` |
 | `DATACITE_USER` | ❌ Opcional | Username alternativo. Se não definido, usa `DATACITE_CLIENT_ID` | `ORGANIZACAO.REPOSITORIO` |
-| `URL_DOMAIN` | ✅ Sim* | Domínio antigo que será substituído na atualização automática | `repositorio-antigo.org` |
-| `NEW_URL_DOMAIN` | ✅ Sim* | Novo domínio para substituição | `repositorio-novo.org` |
 | `DATACITE_USE_TEST` | ❌ Opcional | Usar ambiente de teste (`true`) ou produção (`false`) | `false` |
 
 \* Obrigatórias apenas se você usar a funcionalidade de atualização automática.
