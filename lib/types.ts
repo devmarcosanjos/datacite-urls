@@ -37,6 +37,7 @@ export interface DOIListItem {
   precisaAtualizar: boolean;
   state?: "draft" | "registered" | "findable";
   doi?: string;
+  title?: string;
 }
 
 export interface UpdateDOIPayload {
@@ -49,4 +50,3 @@ export interface UpdateDOIPayload {
     };
   };
 }
-

@@ -30,7 +30,7 @@ export function getDataCiteClient(
 export async function fetchDOIs(
   clientId: string,
   pageSize = 1000
-): Promise<{ dois: Array<{ id: string; url: string; precisaAtualizar: boolean; state?: string }> }> {
+): Promise<{ dois: Array<{ id: string; url: string; precisaAtualizar: boolean; state?: string; doi?: string; title?: string }> }> {
   const client = getDataCiteClient();
   
   try {
@@ -46,6 +46,7 @@ export async function fetchDOIs(
       const url = item.attributes?.url || "";
       const urlDomain = process.env.URL_DOMAIN || "";
       const precisaAtualizar = urlDomain ? url.includes(urlDomain) : false;
+      const title = item.attributes?.titles?.[0]?.title || "";
 
       return {
         id,
@@ -53,6 +54,7 @@ export async function fetchDOIs(
         precisaAtualizar,
         state: item.attributes?.state,
         doi: item.attributes?.doi,
+        title,
       };
     });
 
@@ -131,4 +133,3 @@ export async function getDOI(
     );
   }
 }
-
