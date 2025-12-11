@@ -27,6 +27,7 @@ interface DOIListProps {
       oldUrl?: string;
     }
   >;
+  startIndex?: number;
 }
 
 export function DOIList({
@@ -34,6 +35,7 @@ export function DOIList({
   loading,
   onSelect,
   selectedId,
+  startIndex = 0,
 }: DOIListProps) {
   if (loading) {
     return (
@@ -81,16 +83,16 @@ export function DOIList({
                   onClick={() => onSelect?.(doi)}
                   data-state={rowSelected ? "selected" : undefined}
                 >
-                  <TableCell className="text-center text-sm text-muted-foreground">
-                    {index + 1}
+                  <TableCell className="text-center text-sm text-muted-foreground w-12">
+                    {startIndex + index + 1}
                   </TableCell>
-                  <TableCell className="font-mono text-sm">
+                  <TableCell className="font-mono text-sm break-words">
                     <div className="flex items-center gap-2">
                       <span className="underline-offset-2 hover:underline">{doi.id}</span>
                     </div>
                   </TableCell>
-                  <TableCell>
-                    <span className="line-clamp-1 text-sm text-muted-foreground">
+                  <TableCell className="max-w-[240px] sm:max-w-full">
+                    <span className="line-clamp-2 text-sm text-muted-foreground">
                       {doi.title || "Sem título"}
                     </span>
                   </TableCell>

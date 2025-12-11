@@ -20,10 +20,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { RefreshCw, Filter, Loader2, Link2, Info, CheckCircle2 } from "lucide-react";
+import { RefreshCw, Loader2, Link2, Info, CheckCircle2 } from "lucide-react";
 import { DOIListItem } from "@/lib/types";
 
-type FilterType = "all" | "needs-update";
 type UpdateResult = {
   status: "success" | "info" | "error";
   message: string;
@@ -49,7 +48,8 @@ export default function Home() {
   const [dois, setDOIs] = useState<DOIListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<FilterType>("all");
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
   const [selectedDOI, setSelectedDOI] = useState<DOIListItem | null>(null);
   const [newUrl, setNewUrl] = useState("");
   const [updateLoading, setUpdateLoading] = useState(false);
@@ -62,6 +62,7 @@ export default function Home() {
   const fetchDOIs = async () => {
     setLoading(true);
     setError(null);
+    setPage(1);
 
     try {
       const response = await fetch("/api/dois");
@@ -177,12 +178,29 @@ export default function Home() {
     }
   };
 
-  const filteredDOIs = dois.filter((doi) => {
-    if (filter === "needs-update") {
-      return doi.precisaAtualizar;
+  const filteredDOIs = dois;
+
+  const totalPages = Math.max(1, Math.ceil(filteredDOIs.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const startIndex = (currentPage - 1) * pageSize;
+  const endIndex = startIndex + pageSize;
+  const currentPageDOIs = filteredDOIs.slice(startIndex, endIndex);
+
+  useEffect(() => {
+    if (!selectedDOI && currentPageDOIs.length) {
+      setSelectedDOI(currentPageDOIs[0]);
+      setNewUrl(currentPageDOIs[0].url || "");
+      setLastResponse(updateResults[currentPageDOIs[0].id]?.response || null);
+    } else if (
+      selectedDOI &&
+      !filteredDOIs.find((item) => item.id === selectedDOI.id) &&
+      currentPageDOIs.length
+    ) {
+      setSelectedDOI(currentPageDOIs[0]);
+      setNewUrl(currentPageDOIs[0].url || "");
+      setLastResponse(updateResults[currentPageDOIs[0].id]?.response || null);
     }
-    return true;
-  });
+  }, [currentPageDOIs, selectedDOI, filteredDOIs, updateResults]);
 
   const needsUpdateCount = dois.filter((doi) => doi.precisaAtualizar).length;
 
@@ -215,30 +233,6 @@ export default function Home() {
                 </CardDescription>
               </div>
               <div className="flex items-center gap-2">
-                <div className="flex items-center gap-1 border rounded-md">
-                  <Button
-                    variant={filter === "all" ? "default" : "ghost"}
-                    size="sm"
-                    onClick={() => setFilter("all")}
-                    className="rounded-r-none"
-                  >
-                    <Filter className="h-4 w-4 mr-1" />
-                    Todos
-                  </Button>
-                  <Button
-                    variant={filter === "needs-update" ? "default" : "ghost"}
-                    size="sm"
-                    onClick={() => setFilter("needs-update")}
-                    className="rounded-l-none"
-                  >
-                    Precisa Atualizar
-                    {needsUpdateCount > 0 && (
-                      <span className="ml-1 bg-background/20 px-1.5 py-0.5 rounded text-xs">
-                        {needsUpdateCount}
-                      </span>
-                    )}
-                  </Button>
-                </div>
                 <Button
                   variant="outline"
                   size="sm"
@@ -271,15 +265,45 @@ export default function Home() {
               </div>
             )}
 
-            <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_1.25fr] gap-6">
-              <div className="lg:max-h-[70vh] lg:overflow-y-auto pr-2">
-                <DOIList
-                  dois={filteredDOIs}
-                  loading={loading}
-                  onSelect={handleSelectDOI}
-                  selectedId={selectedDOI?.id}
-                  updateResults={updateResults}
-                />
+            <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_1.25fr] xl:grid-cols-[1fr_1.2fr] gap-4 lg:gap-6">
+              <div className="min-w-0 lg:max-h-[70vh] lg:overflow-y-auto pr-2">
+                <div className="rounded-md border bg-card">
+                  <DOIList
+                    dois={currentPageDOIs}
+                    loading={loading}
+                    onSelect={handleSelectDOI}
+                    selectedId={selectedDOI?.id}
+                    updateResults={updateResults}
+                    startIndex={startIndex}
+                  />
+                  <div className="flex items-center justify-between gap-2 border-t px-3 py-3 text-sm text-muted-foreground">
+                    <span>
+                      Mostrando {filteredDOIs.length === 0 ? 0 : startIndex + 1}-
+                      {Math.min(endIndex, filteredDOIs.length)} de {filteredDOIs.length}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setPage((p) => Math.max(1, p - 1))}
+                        disabled={currentPage <= 1 || loading}
+                      >
+                        Anterior
+                      </Button>
+                      <span className="text-xs text-muted-foreground">
+                        Página {currentPage} / {totalPages}
+                      </span>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                        disabled={currentPage >= totalPages || loading}
+                      >
+                        Próxima
+                      </Button>
+                    </div>
+                  </div>
+                </div>
               </div>
 
               <div className="lg:sticky lg:top-4 h-full">
@@ -456,6 +480,29 @@ export default function Home() {
           </DialogContent>
         </Dialog>
       </div>
+
+      <footer className="bg-black text-white/90 mt-8">
+        <div className="container mx-auto px-4 py-4 text-center text-xs space-x-1">
+          <span>Desenvolvido por</span>
+          <a
+            href="https://www.marcosanjos.site/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-white underline-offset-2 hover:underline"
+          >
+            Marcos Anjos
+          </a>
+          <span>• Apoio</span>
+          <a
+            href="https://www.pedometria.org/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-white underline-offset-2 hover:underline"
+          >
+            Laboratório de Pedometria
+          </a>
+        </div>
+      </footer>
     </div>
   );
 }
