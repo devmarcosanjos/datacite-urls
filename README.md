@@ -28,18 +28,18 @@ npm install
 2. Crie um arquivo `.env.local` na raiz do projeto com as seguintes variáveis:
 
 ```env
-DATACITE_USER=seu_usuario
-DATACITE_PASS=sua_senha
-DATACITE_CLIENT_ID=seu_client_id
+DATACITE_CLIENT_ID=seu_client_id        # repository/client ID (usado como usuário)
+DATACITE_PASS=sua_senha                 # senha do repositório
+DATACITE_USER=seu_client_id             # opcional, por padrão usamos o DATACITE_CLIENT_ID
 URL_DOMAIN=dominio-antigo.com
 NEW_URL_DOMAIN=dominio-novo.com
 ```
 
 ### Variáveis de Ambiente
 
-- `DATACITE_USER`: Usuário do repositório DataCite
+- `DATACITE_CLIENT_ID`: Repository/Client ID do repositório (usado para autenticação e listagem)
 - `DATACITE_PASS`: Senha do repositório DataCite
-- `DATACITE_CLIENT_ID`: Client ID do repositório
+- `DATACITE_USER`: Opcional. Caso não informado, usamos o `DATACITE_CLIENT_ID` (recomendado)
 - `URL_DOMAIN`: Domínio antigo que será substituído
 - `NEW_URL_DOMAIN`: Novo domínio para substituição
 

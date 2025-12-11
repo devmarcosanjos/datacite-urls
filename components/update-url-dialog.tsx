@@ -18,7 +18,12 @@ interface UpdateUrlDialogProps {
   onOpenChange: (open: boolean) => void;
   doiId: string;
   currentUrl: string;
-  onSuccess?: () => void;
+  onSuccess?: (result: {
+    newUrl: string;
+    oldUrl?: string;
+    dataciteResponse?: any;
+    message?: string;
+  }) => void;
 }
 
 export function UpdateUrlDialog({
@@ -60,7 +65,12 @@ export function UpdateUrlDialog({
         throw new Error(data.detalhes || data.error || "Erro ao atualizar URL");
       }
 
-      onSuccess?.();
+      onSuccess?.({
+        newUrl: url,
+        oldUrl: data?.oldUrl,
+        dataciteResponse: data?.dataciteResponse,
+        message: data?.message,
+      });
       onOpenChange(false);
     } catch (err: any) {
       setError(err.message || "Erro ao atualizar URL");
@@ -119,4 +129,3 @@ export function UpdateUrlDialog({
     </Dialog>
   );
 }
-

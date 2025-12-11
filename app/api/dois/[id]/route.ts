@@ -29,13 +29,16 @@ export async function PUT(
 ) {
   try {
     const { id } = await params;
-    const username = process.env.DATACITE_USER;
+    const repositoryId = process.env.DATACITE_CLIENT_ID;
+    const username = repositoryId || process.env.DATACITE_USER;
     const password = process.env.DATACITE_PASS;
     const useTest = process.env.DATACITE_USE_TEST === "true";
 
     // Log de debug
     console.log(`[API] Atualizando DOI: ${id}`);
     console.log(`[API] Credenciais encontradas: ${username ? 'Sim' : 'Não'} / ${password ? 'Sim' : 'Não'}`);
+    console.log(`[API] Username length: ${username?.length || 0}, Password length: ${password?.length || 0}`);
+    console.log(`[API] Username starts with: ${username?.substring(0, 10) || 'N/A'}... (origem: ${repositoryId ? 'DATACITE_CLIENT_ID' : 'DATACITE_USER'})`);
     console.log(`[API] Usar ambiente de teste: ${useTest}`);
 
     if (!username || !password) {
@@ -43,7 +46,7 @@ export async function PUT(
       return NextResponse.json(
         { 
           error: "Credenciais DataCite não configuradas",
-          detalhes: "Verifique se DATACITE_USER e DATACITE_PASS estão definidos no arquivo .env.local"
+          detalhes: "Verifique se DATACITE_CLIENT_ID (ou DATACITE_USER) e DATACITE_PASS estão definidos no arquivo .env.local"
         },
         { status: 400 }
       );
@@ -76,7 +79,7 @@ export async function PUT(
       const currentDOI = await getDOI(id, useTest);
       currentUrl = currentDOI.data.attributes.url || "";
       console.log(`[API] URL atual encontrada: ${currentUrl}`);
-    } catch (error) {
+    } catch {
       console.log(`[API] Não foi possível buscar DOI atual (pode não existir ainda ou estar em outro ambiente): ${id}`);
       // Continua mesmo sem a URL antiga - o PUT pode criar ou atualizar
     }
@@ -103,4 +106,3 @@ export async function PUT(
     );
   }
 }
-

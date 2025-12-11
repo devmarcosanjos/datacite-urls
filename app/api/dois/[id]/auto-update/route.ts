@@ -7,14 +7,15 @@ export async function PUT(
 ) {
   try {
     const { id } = await params;
-    const username = process.env.DATACITE_USER;
+    const repositoryId = process.env.DATACITE_CLIENT_ID;
+    const username = repositoryId || process.env.DATACITE_USER;
     const password = process.env.DATACITE_PASS;
     const urlDomain = process.env.URL_DOMAIN || "";
     const newUrlDomain = process.env.NEW_URL_DOMAIN || "";
 
     if (!username || !password) {
       return NextResponse.json(
-        { error: "Credenciais DataCite não configuradas" },
+        { error: "Credenciais DataCite não configuradas (use DATACITE_CLIENT_ID e DATACITE_PASS)" },
         { status: 400 }
       );
     }
@@ -63,4 +64,3 @@ export async function PUT(
     );
   }
 }
-

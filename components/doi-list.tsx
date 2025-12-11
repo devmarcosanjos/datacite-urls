@@ -11,10 +11,10 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { UpdateUrlDialog } from "@/components/update-url-dialog";
-import { Edit2, ExternalLink, Loader2, RefreshCw } from "lucide-react";
+import { ExternalLink, Pencil } from "lucide-react";
 import { DOIListItem } from "@/lib/types";
 import { Skeleton } from "@/components/ui/skeleton";
+import { UpdateUrlDialog } from "@/components/update-url-dialog";
 
 interface DOIListProps {
   dois: DOIListItem[];
@@ -24,40 +24,37 @@ interface DOIListProps {
 
 export function DOIList({ dois, loading, onRefresh }: DOIListProps) {
   const [editingDOI, setEditingDOI] = useState<DOIListItem | null>(null);
-  const [updatingIds, setUpdatingIds] = useState<Set<string>>(new Set());
+  const [toast, setToast] = useState<{ message: string; type: "success" | "error" | "info" } | null>(null);
+  const [updateResults, setUpdateResults] = useState<
+    Record<string, { status: "success" | "info" | "error"; message: string }>
+  >({});
 
-  const handleUpdateSuccess = () => {
-    setEditingDOI(null);
-    onRefresh?.();
+  const showToast = (
+    message: string,
+    type: "success" | "error" | "info" = "success"
+  ) => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 3000);
   };
 
-  const handleAutoUpdate = async (doi: DOIListItem) => {
-    setUpdatingIds((prev) => new Set(prev).add(doi.id));
+  const handleManualUpdateSuccess = (
+    doi: DOIListItem,
+    result?: { oldUrl?: string; newUrl?: string; message?: string }
+  ) => {
+    const successMessage =
+      result?.message ||
+      (result?.oldUrl && result?.newUrl
+        ? `URL atualizada: ${result.oldUrl} -> ${result.newUrl}`
+        : "URL atualizada com sucesso.");
 
-    try {
-      const response = await fetch(
-        `/api/dois/${encodeURIComponent(doi.id)}/auto-update`,
-        {
-          method: "PUT",
-        }
-      );
+    setUpdateResults((prev) => ({
+      ...prev,
+      [doi.id]: { status: "success", message: successMessage },
+    }));
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.detalhes || data.error || "Erro ao atualizar");
-      }
-
-      onRefresh?.();
-    } catch (error: any) {
-      alert(`Erro ao atualizar: ${error.message}`);
-    } finally {
-      setUpdatingIds((prev) => {
-        const next = new Set(prev);
-        next.delete(doi.id);
-        return next;
-      });
-    }
+    showToast(successMessage, "success");
+    setEditingDOI(null);
+    onRefresh?.();
   };
 
   const getStateBadgeVariant = (state?: string) => {
@@ -162,25 +159,23 @@ export function DOIList({ dois, loading, onRefresh }: DOIListProps) {
                       size="sm"
                       onClick={() => setEditingDOI(doi)}
                     >
-                      <Edit2 className="h-4 w-4 mr-1" />
-                      Editar
+                      <Pencil className="h-4 w-4 mr-1" />
+                      Atualizar URL
                     </Button>
-                    {doi.precisaAtualizar && (
-                      <Button
-                        variant="default"
-                        size="sm"
-                        onClick={() => handleAutoUpdate(doi)}
-                        disabled={updatingIds.has(doi.id)}
-                      >
-                        {updatingIds.has(doi.id) ? (
-                          <Loader2 className="h-4 w-4 mr-1 animate-spin" />
-                        ) : (
-                          <RefreshCw className="h-4 w-4 mr-1" />
-                        )}
-                        Atualizar
-                      </Button>
-                    )}
                   </div>
+                  {updateResults[doi.id] && (
+                    <p
+                      className={`mt-2 text-xs ${
+                        updateResults[doi.id].status === "success"
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : updateResults[doi.id].status === "info"
+                          ? "text-blue-600 dark:text-blue-400"
+                          : "text-destructive"
+                      }`}
+                    >
+                      {updateResults[doi.id].message}
+                    </p>
+                  )}
                 </TableCell>
               </TableRow>
             ))}
@@ -188,16 +183,31 @@ export function DOIList({ dois, loading, onRefresh }: DOIListProps) {
         </Table>
       </div>
 
+      {toast && (
+        <div
+          className={`fixed bottom-4 right-4 rounded-md px-4 py-3 shadow-lg text-sm ${
+            toast.type === "success"
+              ? "bg-emerald-600 text-white"
+            : toast.type === "info"
+              ? "bg-blue-600 text-white"
+              : "bg-destructive text-white"
+          }`}
+        >
+          {toast.message}
+        </div>
+      )}
+
       {editingDOI && (
         <UpdateUrlDialog
           open={!!editingDOI}
-          onOpenChange={(open) => !open && setEditingDOI(null)}
           doiId={editingDOI.id}
           currentUrl={editingDOI.url}
-          onSuccess={handleUpdateSuccess}
+          onOpenChange={(open) => {
+            if (!open) setEditingDOI(null);
+          }}
+          onSuccess={(result) => handleManualUpdateSuccess(editingDOI, result)}
         />
       )}
     </>
   );
 }
-
